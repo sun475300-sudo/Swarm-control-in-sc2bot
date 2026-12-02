@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "checked_at": "2026-12-01T08:23:23.474770+00:00",
-  "source_commit": "b412a6e903880b464c47fb0677543327aa0c3433",
+  "checked_at": "2026-12-02T14:57:15.202732+00:00",
+  "source_commit": "6a45cdb8615fdac8f3800f65b0f3756fd626b09e",
   "unit_tests": {
     "tests": 782,
     "failures": 0,
