@@ -32,7 +32,7 @@ def _atomic_json_save(path: str, data: object) -> None:
 logger = logging.getLogger("CurriculumManager")
 
 try:
-    from sc2.difficulty import Difficulty
+    from sc2.data import Difficulty
 except ImportError:
     # Fallback if Difficulty is not available
     class Difficulty:

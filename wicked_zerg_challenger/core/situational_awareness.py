@@ -9,13 +9,10 @@ from enum import Enum
 from typing import Any, Dict, List
 
 try:
-    from strategy.strategy_manager_v2 import StrategyManagerV2, WinCondition
+    from strategy_manager_v2 import StrategyManagerV2, WinCondition
 except ImportError:
-    try:
-        from strategy_manager_v2 import StrategyManagerV2, WinCondition
-    except ImportError:
-        StrategyManagerV2 = None
-        WinCondition = None
+    StrategyManagerV2 = None
+    WinCondition = None
 
 
 class ThreatLevel(Enum):

@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, Mock
 os.environ["PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"] = "python"
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from blackboard import GameStateBlackboard, ThreatLevel
 from defense_coordinator import DefenseCoordinator
 from sc2.ids.unit_typeid import UnitTypeId
 
@@ -173,6 +174,41 @@ class TestDefenseCoordinatorExpansionGate(unittest.TestCase):
         )
 
         self.assertFalse(self.manager._should_preserve_third_base_minerals())
+
+
+class TestSharedThreatLevel(unittest.TestCase):
+    """방어 판단이 공용 상태(blackboard)에 실제로 전달되는지 확인한다."""
+
+    def setUp(self):
+        TestDefenseCoordinatorExpansionGate.setUp(self)
+        self.blackboard = GameStateBlackboard()
+        self.manager = DefenseCoordinator(self.bot, self.blackboard)
+        self.bot.time = 100.0
+        self.bot.enemy_structures = FakeUnits()
+
+    def _zerglings(self, count):
+        units = FakeUnits([FakeUnit(FakePoint(8 + i, 0)) for i in range(count)])
+        for unit in units:
+            unit.type_id = UnitTypeId.ZERGLING
+        return units
+
+    def test_early_rush_is_reported_as_critical(self):
+        self.bot.enemy_units = self._zerglings(6)
+
+        asyncio.run(self.manager._detect_and_evaluate_threats())
+
+        self.assertEqual(self.blackboard.threat.level, ThreatLevel.CRITICAL)
+        self.assertTrue(self.blackboard.threat.is_rushing)
+
+    def test_threat_is_cleared_when_no_enemy_is_visible(self):
+        self.bot.enemy_units = self._zerglings(6)
+        asyncio.run(self.manager._detect_and_evaluate_threats())
+        self.bot.enemy_units = FakeUnits()
+
+        asyncio.run(self.manager._detect_and_evaluate_threats())
+
+        self.assertEqual(self.blackboard.threat.level, ThreatLevel.NONE)
+        self.assertFalse(self.blackboard.threat.is_rushing)
 
 
 if __name__ == "__main__":

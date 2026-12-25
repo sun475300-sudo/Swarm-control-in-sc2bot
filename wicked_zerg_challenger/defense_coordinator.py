@@ -28,7 +28,7 @@ except ImportError:
     Point2 = None
 
 try:
-    from game_state_blackboard import AuthorityMode, GameStateBlackboard, ThreatLevel
+    from blackboard import AuthorityMode, GameStateBlackboard, ThreatLevel
 except ImportError:
     GameStateBlackboard = None
     ThreatLevel = None
@@ -314,6 +314,8 @@ class DefenseCoordinator:
         if not self.bot.enemy_units:
             # 적이 없으면 안전 - 방어 유닛 해제
             self.detected_threats.clear()
+            if self.blackboard and ThreatLevel is not None:
+                self.blackboard.update_threat(ThreatLevel.NONE)
             # * Phase 29: 위협 없으면 방어 태그 클리어 -> 공격에 재투입 가능
             if self.defending_units:
                 self.defending_units.clear()

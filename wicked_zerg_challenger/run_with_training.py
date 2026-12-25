@@ -114,43 +114,7 @@ def main():
     logger.info("? Build order data: local_training/scripts/learned_build_orders.json")
     logger.info("[DRONE]  Press Ctrl+C to stop training")
     logger.info("=" * 70)
-    # 1. Run on AI Arena server (when --LadderServer flag is present)
-    if "--LadderServer" in sys.argv:
-        from sc2.main import run_ladder_game  # type: ignore
-
-        # Start Arena Monitoring Server
-        arena_server_manager = None
-        try:
-            sys.path.insert(0, str(Path(__file__).parent))
-            from monitoring.server_manager import start_arena_monitoring
-
-            arena_server_manager = start_arena_monitoring(background=True)
-            if arena_server_manager:
-                logger.info("[OK] Arena monitoring server started")
-                logger.info(f"     Server URL: {arena_server_manager.get_server_url()}")
-                logger.info(f"     Mobile/Web Access: Available")
-            else:
-                logger.warning("[WARNING] Failed to start arena monitoring server")
-        except Exception as e:
-            logger.warning(f"[WARNING] Arena monitoring server not available: {e}")
-            logger.info("[INFO] Continuing without monitoring server...")
-
-        logger.info("\n[STEP 2] ? Connecting to AI Arena Server...")
-        logger.info("=" * 70)
-        bot = create_bot_with_training(
-            personality="serral"
-        )  # Ladder server doesn't support custom LR yet
-        logger.info("[OK] Bot created with training enabled")
-        logger.info("[INFO] Joining Ladder Game...")
-        try:
-            run_ladder_game(bot)
-        finally:
-            # Stop arena server when done
-            if arena_server_manager:
-                arena_server_manager.stop_server()
-        return
-
-    # 2. Check for checkpoint and auto-resume
+    # 1. Check for checkpoint and auto-resume
     checkpoint_manager = None
     try:
         from utils.checkpoint_manager import CheckpointManager
@@ -221,20 +185,6 @@ def main():
         logger.warning(f"[WARNING] Background parallel learner not available: {e}")
     except Exception as e:
         logger.warning(f"[WARNING] Failed to start background learner: {e}")
-
-    # Initialize Auto Replay Learner (NEW: Learn from pro replays)
-    auto_replay_learner = None
-    try:
-        from tools.auto_replay_learner import AutoReplayLearner
-
-        auto_replay_learner = AutoReplayLearner()
-        logger.info("[OK] Auto replay learner initialized")
-        logger.info("[INFO] Will automatically download and learn from pro replays")
-        logger.info(f"[INFO] Replay learning every 10 games")
-    except ImportError as e:
-        logger.warning(f"[WARNING] Auto replay learner not available: {e}")
-    except Exception as e:
-        logger.warning(f"[WARNING] Failed to initialize auto replay learner: {e}")
 
     game_count = 0
     max_consecutive_failures = 5
@@ -640,29 +590,6 @@ def main():
                         f"Active Workers: {stats['active_workers']}/{stats['max_workers']}"
                     )
                     logger.info(f"Errors: {stats['errors']}")
-                    logger.info("=" * 70)
-                # * NEW: Auto Replay Learning (every 10 games) *
-                if auto_replay_learner and game_count % 10 == 0:
-                    logger.info(f"\n{'='*70}")
-                    logger.info(
-                        "[GAME] [AUTO REPLAY LEARNING] Downloading and learning from pro replays..."
-                    )
-                    logger.info("=" * 70)
-                    try:
-                        # 3개 리플레이 다운로드, 각 5회 학습
-                        auto_replay_learner.run_auto_learning_cycle(
-                            num_replays=3, learning_iterations=5, min_mmr=4000
-                        )
-                        logger.info(
-                            "[AUTO_REPLAY] [OK] Replay learning cycle completed"
-                        )
-                    except Exception as replay_error:
-                        logger.info(
-                            f"[AUTO_REPLAY] [FAILED] Replay learning failed: {replay_error}"
-                        )
-                        import traceback
-
-                        traceback.print_exc()
                     logger.info("=" * 70)
             except Exception as game_error:
                 consecutive_failures += 1

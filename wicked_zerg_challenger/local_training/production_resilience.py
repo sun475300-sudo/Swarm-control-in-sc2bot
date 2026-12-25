@@ -51,12 +51,9 @@ except ImportError:
         UPGRADETOHIVE_HIVE = "UPGRADETOHIVE_HIVE"
 
 
-try:
-    from config import get_learned_parameter
-except ImportError:
-    # Fallback if config module not available
-    def get_learned_parameter(parameter_name: str, default_value: Any = None) -> Any:
-        return default_value
+def get_learned_parameter(parameter_name: str, default_value: Any = None) -> Any:
+    """학습한 값을 저장하는 곳이 아직 없어 항상 기본값을 돌려준다."""
+    return default_value
 
 
 try:

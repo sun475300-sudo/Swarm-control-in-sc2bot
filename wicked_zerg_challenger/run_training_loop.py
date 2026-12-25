@@ -11,7 +11,7 @@ import time
 
 from difficulty_progression import DifficultyProgression
 from sc2 import maps
-from sc2.data import Race
+from sc2.data import Race, Result
 from sc2.main import run_game
 from sc2.player import Bot, Computer
 from wicked_zerg_bot_pro_impl import WickedZergBotProImpl as WickedZergBotPro
@@ -93,7 +93,7 @@ def run_single_game(game_num, progression_system):
         )
 
         # Record result
-        won = result == Race.Zerg  # Assuming Zerg is player 1
+        won = result == Result.Victory
         progression_system.record_game(map_name, opponent_race, difficulty, won)
 
         # Show stats
