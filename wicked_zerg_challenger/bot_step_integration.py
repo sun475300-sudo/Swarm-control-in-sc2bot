@@ -153,12 +153,6 @@ except ImportError:
 
 # *** PHASE 8/9 SYSTEMS ***
 
-# Enhanced Scouting System
-try:
-    from scouting.enhanced_scout_system import EnhancedScoutSystem
-except ImportError:
-    EnhancedScoutSystem = None
-
 # Harassment Coordinator
 try:
     from combat.harassment_coordinator import HarassmentCoordinator
@@ -333,11 +327,6 @@ except (ImportError, TypeError):
     IdleUnitManager = None
 
 try:
-    from dynamic_counter_system import DynamicCounterSystem
-except (ImportError, TypeError):
-    DynamicCounterSystem = None
-
-try:
     from defeat_detection import DefeatDetection
 except (ImportError, TypeError):
     DefeatDetection = None
@@ -417,14 +406,6 @@ class BotStepIntegrator:
             self.bot.upgrade_priority = None
 
         # *** PHASE 8/9 SYSTEMS INITIALIZATION ***
-
-        # Enhanced Scouting System
-        # * Skip if AdvancedScoutSystemV2 is available (it supersedes EnhancedScout)
-        if EnhancedScoutSystem and not AdvancedScoutSystemV2:
-            self.bot.enhanced_scout = EnhancedScoutSystem(bot)
-            self.logger.info("[INIT] EnhancedScoutSystem initialized (Phase 9)")
-        else:
-            self.bot.enhanced_scout = None
 
         # Harassment Coordinator
         if HarassmentCoordinator:
