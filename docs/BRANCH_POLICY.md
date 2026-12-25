@@ -18,6 +18,7 @@ git checkout c28015bba1dc650eb10dc48bb02cb3461ed8901f -- 폴더이름           
 | `sc2-mobile-app/`, `android_app/`, `monitoring/mobile_app_android/` | 이 커밋에만 있음 |
 | `agent_inspector.py`, `integration_hub.py`, `voice_trading.py`, `notion_integration.py`, `mobile_api.py`, `sc2_coach.py`, `sc2_mcp_server.py`, `llm_trade_advisor.py`, `location_mcp_server.py`, `web_dashboard.py` 등 루트의 JARVIS 보조 파일 | 이 커밋에만 있음 |
 | 언어·도구 예제 폴더, 실행 기록, 예전 보고서 | 이 커밋에만 있음 |
+| 이어서 지운 미사용 모듈과 전용 시험 58개 (`combat/`의 15개, `monitoring/` 전체, `scripts/consolidate_branches.py` 등) | 이 커밋에만 있음 |
 
 ## 옛 브랜치 찾기
 
@@ -27,5 +28,3 @@ git checkout c28015bba1dc650eb10dc48bb02cb3461ed8901f -- 폴더이름           
 git fetch origin refs/tags/archive/2026-10-30/claude/cool-edison-RCIW1
 git log --oneline main..FETCH_HEAD
 ```
-
-브랜치가 다시 쌓이면 `scripts/consolidate_branches.py`로 정리합니다. 기본 실행은 계획만 보여 주고, `--apply --manifest <새 파일>`을 붙여야 태그로 보관한 뒤 지웁니다.

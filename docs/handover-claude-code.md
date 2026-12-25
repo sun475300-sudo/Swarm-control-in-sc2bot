@@ -10,7 +10,7 @@
 git clone https://github.com/sun475300-sudo/Swarm-control-in-sc2bot.git && cd Swarm-control-in-sc2bot
 python -m venv .venv && source .venv/bin/activate      # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
-python -m pytest                                       # 약 1분, 1,342개 통과가 기준
+python -m pytest                                       # 약 1분, 1,185개 통과가 기준
 ```
 
 `main`에는 매일 03:00에 자동 점검이 상태 표를 커밋합니다. 올리기 직전에 `git fetch`로 확인하고, 강제 푸시는 하지 마세요.
@@ -50,7 +50,7 @@ python -m pytest                                       # 약 1분, 1,342개 통�
    python run_single_game.py --enemy-race Protoss --difficulty Medium
    python run_single_game.py --enemy-race Zerg --difficulty Medium
    ```
-3. **종족별 30경기로 승률을 잰다.** 명령은 [README](../README.md#실제-경기)에 있습니다. 결과를 `data/reports/medium-terran.json`으로 커밋하면 README의 상태 표에 표시됩니다.
+3. **종족별 30경기로 승률을 잰다.** 명령은 [README](../README.md#실제-경기-검증)에 있습니다. 결과를 `data/reports/medium-terran.json`으로 커밋하면 README의 상태 표에 표시됩니다.
 4. **주문 유닛 담당을 정한다.** `bot_step_integration.py`가 `SpellcasterAutomation`을 불러오지만 실제 이름은 `SpellCasterAutomation`입니다. 고치면 지금 쓰이는 `spell_unit_manager.py`가 멈추므로, 두 방식을 같은 조건으로 비교한 뒤 하나만 남기세요.
 5. **없는 모듈을 부르는 코드를 정리한다.** `wicked_zerg_challenger/tests/test_imports_resolve.py`의 `KNOWN_MISSING`에 목록이 있습니다. 없어도 경기는 진행됩니다. 하나씩 없애면서 목록에서도 지우세요.
 6. **CodeQL 설정에서 JavaScript를 뺀다.** 자바스크립트 파일이 없어져 GitHub의 코드 검사 중 이 항목만 실패합니다. 저장소 Settings → Code security → CodeQL analysis → Edit에서 언어 선택을 바꾸면 됩니다.
