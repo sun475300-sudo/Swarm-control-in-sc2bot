@@ -1,13 +1,10 @@
-# Development / Testing Dependencies
-# Install with: pip install -r requirements-dev.txt
+# 개발과 시험에 필요한 패키지: pip install -r requirements-dev.txt
+-r requirements.txt
 
-# Testing
 pytest>=7.0.0
 pytest-asyncio>=0.23.0
 pytest-timeout>=2.1.0
 pytest-mock>=3.10.0
-
-# Code quality (matches sc2bot-ci.yml versions)
+flake8>=6.0.0
 black==26.10.1
 isort>=5.12.0
-flake8>=6.0.0

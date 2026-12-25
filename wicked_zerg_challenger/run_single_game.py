@@ -1,7 +1,7 @@
 ﻿# -*- coding: utf-8 -*-
 """
 Run a single game for testing.
-?⑥씪 寃뚯엫 ?뚯뒪?몄슜 ?ㅽ겕由쏀듃.
+한 경기만 실행해 보는 스크립트.
 """
 
 import argparse

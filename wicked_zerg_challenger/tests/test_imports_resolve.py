@@ -19,12 +19,28 @@ KNOWN_MISSING = {
     # 실제 이름은 SpellCasterAutomation. 켜면 spell_unit_manager가 멈추므로 실제 경기로 비교한 뒤 정한다.
     ("bot_step_integration.py", "spellcaster_automation", "SpellcasterAutomation"),
     # 저장소에 올라온 적이 없는 모듈. 없으면 기본 동작을 쓴다.
-    ("local_training/production_resilience.py", "local_training.opening_strategy_manager", "OpeningStrategy"),
-    ("local_training/production_resilience.py", "local_training.opening_strategy_manager", "OpeningStrategyManager"),
+    (
+        "local_training/production_resilience.py",
+        "local_training.opening_strategy_manager",
+        "OpeningStrategy",
+    ),
+    (
+        "local_training/production_resilience.py",
+        "local_training.opening_strategy_manager",
+        "OpeningStrategyManager",
+    ),
     ("run_with_training.py", "monitoring.server_manager", "start_local_monitoring"),
     ("run_with_training.py", "utils.checkpoint_manager", "CheckpointManager"),
-    ("run_with_training.py", "tools.training_session_manager", "TrainingSessionManager"),
-    ("run_with_training.py", "tools.extract_and_train_from_training", "TrainingDataExtractor"),
+    (
+        "run_with_training.py",
+        "tools.training_session_manager",
+        "TrainingSessionManager",
+    ),
+    (
+        "run_with_training.py",
+        "tools.extract_and_train_from_training",
+        "TrainingDataExtractor",
+    ),
 }
 MODULES = sorted(
     path.relative_to(BOT).as_posix()
@@ -55,7 +71,9 @@ def _exists(module: str, name) -> bool:
 def test_imported_names_exist(path):
     missing = {
         (path, module, name)
-        for module, name in _imported_names((BOT / path).read_text(encoding="utf-8-sig"))
+        for module, name in _imported_names(
+            (BOT / path).read_text(encoding="utf-8-sig")
+        )
         if module.split(".")[0] not in OPTIONAL_PACKAGES | {"tests"}
         and not _exists(module, name)
     }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ═══════════════════════════════════════════════════
-#  JARVIS Git Pre-Commit Hook (#166)
+#  커밋 전 검사
 #  - 커밋 전 API 키 유출 검사
 #  - .py 파일 구문 체크 (python -m py_compile)
 #  - .js 파일 구문 체크 (node --check)
@@ -20,7 +20,7 @@ NC='\033[0m'
 
 echo ""
 echo "================================================"
-echo "  JARVIS Pre-Commit Hook 검사 시작"
+echo "  커밋 전 검사 시작"
 echo "================================================"
 echo ""
 
@@ -112,7 +112,7 @@ else
         echo ""
         echo -e "  ${RED}[실패]${NC} API 키 유출 감지: ${#LEAKED_FILES[@]}개 파일"
         echo -e "  ${YELLOW}해결 방법:${NC}"
-        echo "    1. API 키를 .env.jarvis 파일로 이동 (gitignore 대상)"
+        echo "    1. API 키를 .env 파일로 이동 (gitignore 대상)"
         echo "    2. 환경변수 참조로 변경: os.environ.get('KEY_NAME')"
         echo "    3. 의도적인 경우: git commit --no-verify"
         ERRORS=$((ERRORS + ${#LEAKED_FILES[@]}))
