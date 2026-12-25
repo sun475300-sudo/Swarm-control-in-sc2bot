@@ -1,3 +1,0 @@
-﻿This is a placeholder for icon-512.png (512x512 pixels)
-Replace this file with an actual PNG image showing the SC2 Zerg logo or bot icon.
-Recommended: Purple/pink color scheme matching the dashboard theme.

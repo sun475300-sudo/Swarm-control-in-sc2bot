@@ -1,3 +1,0 @@
-Wicked Zerg AI Bot Data
-Personality: serral
-Instance ID: 0
