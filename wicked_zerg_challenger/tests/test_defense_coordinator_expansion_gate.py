@@ -186,29 +186,102 @@ class TestSharedThreatLevel(unittest.TestCase):
         self.bot.time = 100.0
         self.bot.enemy_structures = FakeUnits()
 
-    def _zerglings(self, count):
-        units = FakeUnits([FakeUnit(FakePoint(8 + i, 0)) for i in range(count)])
+    @staticmethod
+    def _enemies(type_id, *positions, can_attack=True, is_flying=False):
+        units = FakeUnits([FakeUnit(FakePoint(x, 0)) for x in positions])
         for unit in units:
-            unit.type_id = UnitTypeId.ZERGLING
+            unit.type_id = type_id
+            unit.can_attack = can_attack
+            unit.is_flying = is_flying
         return units
 
-    def test_early_rush_is_reported_as_critical(self):
-        self.bot.enemy_units = self._zerglings(6)
-
+    def _evaluate(self):
         asyncio.run(self.manager._detect_and_evaluate_threats())
+        return self.blackboard.threat
 
-        self.assertEqual(self.blackboard.threat.level, ThreatLevel.CRITICAL)
-        self.assertTrue(self.blackboard.threat.is_rushing)
+    def test_early_rush_is_reported_as_critical(self):
+        self.bot.enemy_units = self._enemies(UnitTypeId.ZERGLING, *range(8, 14))
+
+        self.assertEqual(self._evaluate().level, ThreatLevel.CRITICAL)
 
     def test_threat_is_cleared_when_no_enemy_is_visible(self):
-        self.bot.enemy_units = self._zerglings(6)
-        asyncio.run(self.manager._detect_and_evaluate_threats())
+        self.bot.enemy_units = self._enemies(UnitTypeId.ZERGLING, *range(8, 14))
+        self._evaluate()
         self.bot.enemy_units = FakeUnits()
 
-        asyncio.run(self.manager._detect_and_evaluate_threats())
+        self.assertEqual(self._evaluate().level, ThreatLevel.NONE)
 
-        self.assertEqual(self.blackboard.threat.level, ThreatLevel.NONE)
-        self.assertFalse(self.blackboard.threat.is_rushing)
+    def test_early_scouts_are_not_a_rush(self):
+        """본진과 앞마당 사이를 지나는 정찰 일꾼과 대군주로 비상이 걸리면 안 된다."""
+        self.natural.position = FakePoint(25, 0)
+        self.bot.enemy_units = FakeUnits(
+            self._enemies(UnitTypeId.DRONE, 12)
+            + self._enemies(UnitTypeId.OVERLORD, 14, can_attack=False, is_flying=True)
+        )
+
+        threat = self._evaluate()
+
+        self.assertEqual(threat.level, ThreatLevel.LOW)
+        self.assertFalse(threat.is_air_threat)
+
+    def test_enemy_between_two_bases_is_counted_once(self):
+        self.natural.position = FakePoint(25, 0)
+        self.bot.enemy_units = self._enemies(UnitTypeId.ZEALOT, 12)
+
+        self.assertEqual(self._evaluate().enemy_army_supply, 2)
+
+    def test_flying_attacker_is_an_air_threat(self):
+        self.bot.enemy_units = self._enemies(UnitTypeId.BANSHEE, 8, is_flying=True)
+
+        self.assertTrue(self._evaluate().is_air_threat)
+
+    def test_transport_is_an_air_threat_without_weapons(self):
+        self.bot.enemy_units = self._enemies(
+            UnitTypeId.MEDIVAC, 8, can_attack=False, is_flying=True
+        )
+
+        self.assertTrue(self._evaluate().is_air_threat)
+
+    def test_enemy_buildings_near_a_late_base_are_not_a_proxy(self):
+        self.bot.enemy_units = self._enemies(UnitTypeId.ZEALOT, 500)
+        self.bot.enemy_structures = self._enemies(UnitTypeId.PYLON, 20)
+
+        self.assertEqual(self._evaluate().level, ThreatLevel.CRITICAL)
+        self.bot.time = 600.0
+        self.assertEqual(self._evaluate().level, ThreatLevel.NONE)
+
+    def test_rush_flag_from_strategy_manager_is_kept(self):
+        """strategy_manager가 정찰로 알아낸 러시를 눈앞에 적이 없다고 지우면 안 된다."""
+        self.blackboard.set("is_rush_detected", True)
+
+        threat = self._evaluate()
+
+        self.assertTrue(threat.is_rushing)
+        self.assertEqual(threat.level, ThreatLevel.NONE)
+
+    def test_attack_flags_follow_the_current_situation(self):
+        self.bot.enemy_units = self._enemies(UnitTypeId.ZERGLING, *range(8, 14))
+        self._evaluate()
+        self.manager._update_blackboard_threat()
+        self.assertTrue(self.blackboard.is_under_attack)
+        self.assertEqual(self.blackboard.attacked_bases, {self.main.tag})
+
+        self.bot.enemy_units = self._enemies(UnitTypeId.ZERGLING, 500)
+        self._evaluate()
+        self.manager._update_blackboard_threat()
+
+        self.assertFalse(self.blackboard.is_under_attack)
+        self.assertEqual(self.blackboard.attacked_bases, set())
+
+    def test_emergency_leaves_workers_to_the_combat_manager(self):
+        """일꾼 견제 대응은 combat_manager가 맡는다. 같은 일꾼에게 다른 명령을 내리지 않는다."""
+        self.bot.enemy_units = self._enemies(UnitTypeId.ZERGLING, *range(1, 7))
+        self._evaluate()
+
+        asyncio.run(self.manager._emergency_defense())
+
+        self.bot.do.assert_not_called()
+        self.assertTrue(self.blackboard.get_next_production())
 
 
 if __name__ == "__main__":

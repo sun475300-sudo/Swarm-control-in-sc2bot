@@ -244,8 +244,6 @@ class DefenseConfig:
     # === 위협 감지 ===
     THREAT_CHECK_INTERVAL = 0.5  # 위협 체크 주기 (초)
     BASE_DETECTION_RANGE = 25  # 기지 근처 적 감지 범위
-    WORKER_DANGER_RANGE = 10  # 일꾼 위험 거리
-    SAFE_DISTANCE = 20  # 안전 거리
 
     # === 위협 레벨 임계값 ===
     # 초반 러시 판정 (3분 이내)
@@ -268,6 +266,9 @@ class DefenseConfig:
 
     # === 유닛별 보급 값 ===
     UNIT_SUPPLY_VALUES = {
+        "SCV": 0.5,
+        "PROBE": 0.5,
+        "DRONE": 0.5,
         "ZERGLING": 0.5,
         "MARINE": 0.5,
         "REAPER": 1,

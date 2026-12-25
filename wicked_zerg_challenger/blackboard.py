@@ -142,6 +142,7 @@ class GameStateBlackboard:
         # === 권한 모드 (Dynamic Authority) ===
         self.authority_mode: AuthorityMode = AuthorityMode.BALANCED
         self.authority_changed_at: float = 0.0
+        self.emergency_started_at: Optional[float] = None
 
         # === 전략 정보 ===
         self.enemy_race: str = "Unknown"
@@ -356,23 +357,16 @@ class GameStateBlackboard:
     def auto_adjust_authority(self):
         """상황에 따라 권한 모드 자동 조정"""
         # 긴급 상황: 러시 감지 또는 CRITICAL 위협
-        # FIX P0-2: EMERGENCY 모드 30초 타임아웃 추가
+        # 30초가 지나면 위협이 끝날 때까지 COMBAT으로 낮춰 경제가 멈추지 않게 한다
         if self.threat.is_rushing or self.threat.level == ThreatLevel.CRITICAL:
-            emergency_duration = self.game_time - getattr(
-                self, "authority_changed_at", 0
-            )
-            if (
-                self.authority_mode == AuthorityMode.EMERGENCY
-                and emergency_duration > 30
-            ):
-                # 30초 이상 EMERGENCY 지속 → COMBAT으로 다운그레이드
-                self.set_authority_mode(
-                    AuthorityMode.COMBAT,
-                    f"Emergency timeout ({emergency_duration:.0f}s) -> Combat",
-                )
-                return
-            self.set_authority_mode(AuthorityMode.EMERGENCY, "Rush detected")
+            if self.emergency_started_at is None:
+                self.emergency_started_at = self.game_time
+            if self.game_time - self.emergency_started_at > 30:
+                self.set_authority_mode(AuthorityMode.COMBAT, "Emergency timeout")
+            else:
+                self.set_authority_mode(AuthorityMode.EMERGENCY, "Rush detected")
             return
+        self.emergency_started_at = None
 
         # 위협 상황: HIGH 위협
         if self.threat.level >= ThreatLevel.HIGH:

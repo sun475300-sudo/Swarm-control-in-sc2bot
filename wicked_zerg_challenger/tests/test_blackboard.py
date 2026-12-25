@@ -169,6 +169,24 @@ class TestAuthorityMode(unittest.TestCase):
         self.bb.auto_adjust_authority()
         self.assertEqual(self.bb.authority_mode, AuthorityMode.EMERGENCY)
 
+    def test_emergency_ends_after_30_seconds_until_the_next_attack(self):
+        self.bb.game_time = 100.0
+        self.bb.update_threat(ThreatLevel.CRITICAL)
+        self.bb.auto_adjust_authority()
+        self.assertEqual(self.bb.authority_mode, AuthorityMode.EMERGENCY)
+
+        for game_time in (131.0, 132.0, 170.0):
+            self.bb.game_time = game_time
+            self.bb.auto_adjust_authority()
+            self.assertEqual(self.bb.authority_mode, AuthorityMode.COMBAT)
+
+        self.bb.update_threat(ThreatLevel.NONE)
+        self.bb.auto_adjust_authority()
+        self.bb.game_time = 200.0
+        self.bb.update_threat(ThreatLevel.CRITICAL)
+        self.bb.auto_adjust_authority()
+        self.assertEqual(self.bb.authority_mode, AuthorityMode.EMERGENCY)
+
     def test_auto_adjust_combat(self):
         self.bb.update_threat(ThreatLevel.HIGH)
         self.bb.auto_adjust_authority()

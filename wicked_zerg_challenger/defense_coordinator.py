@@ -28,11 +28,10 @@ except ImportError:
     Point2 = None
 
 try:
-    from blackboard import AuthorityMode, GameStateBlackboard, ThreatLevel
+    from blackboard import GameStateBlackboard, ThreatLevel
 except ImportError:
     GameStateBlackboard = None
     ThreatLevel = None
-    AuthorityMode = None
 
 try:
     from config.unit_configs import DefenseConfig
@@ -51,7 +50,6 @@ class DefenseCoordinator:
     2. 긴급 방어 병력 생산 요청
     3. 방어 건물 배치 (가시 촉수, 포자 촉수)
     4. 병력 배치 및 방어선 형성
-    5. 일꾼 대피 및 보호
     """
 
     def __init__(self, bot: BotAI, blackboard: Optional[GameStateBlackboard] = None):
@@ -311,11 +309,13 @@ class DefenseCoordinator:
         - HIGH: 중규모 병력 또는 초반 러시
         - CRITICAL: 대규모 공격 또는 올인
         """
+        self.detected_threats.clear()
         if not self.bot.enemy_units:
             # 적이 없으면 안전 - 방어 유닛 해제
-            self.detected_threats.clear()
             if self.blackboard and ThreatLevel is not None:
-                self.blackboard.update_threat(ThreatLevel.NONE)
+                self.blackboard.update_threat(
+                    ThreatLevel.NONE, is_rushing=self.blackboard.threat.is_rushing
+                )
             # * Phase 29: 위협 없으면 방어 태그 클리어 -> 공격에 재투입 가능
             if self.defending_units:
                 self.defending_units.clear()
@@ -338,13 +338,24 @@ class DefenseCoordinator:
         for base in bases:
             # 기지 근처 적 (설정값 사용)
             detection_range = self.config.BASE_DETECTION_RANGE if self.config else 25
-            nearby_enemies = self.bot.enemy_units.closer_than(
-                detection_range, base.position
-            )
+            # 대군주, 관측선처럼 공격하지 못하는 유닛은 세지 않는다
+            nearby_enemies = [
+                enemy
+                for enemy in self.bot.enemy_units.closer_than(
+                    detection_range, base.position
+                )
+                if getattr(enemy, "can_attack", True)
+            ]
 
             if nearby_enemies:
+                # 두 기지 사이에 있는 적의 보급은 한 번만 더한다
+                new_enemies = [
+                    enemy
+                    for enemy in nearby_enemies
+                    if enemy.tag not in self.detected_threats
+                ]
                 # 적 태그 저장
-                for enemy in nearby_enemies:
+                for enemy in new_enemies:
                     self.detected_threats.add(enemy.tag)
 
                 # 적 병력 카운트
@@ -358,7 +369,7 @@ class DefenseCoordinator:
                     is_air_threat = True
 
                 # 보급 계산 (설정값 사용)
-                for enemy in nearby_enemies:
+                for enemy in new_enemies:
                     unit_name = getattr(enemy.type_id, "name", "")
                     if self.config:
                         supply_value = self.config.UNIT_SUPPLY_VALUES.get(
@@ -414,6 +425,7 @@ class DefenseCoordinator:
                 is_rushing = True
 
         # * 캐논러시/프록시 건물 감지 (적 건물이 기지 근처에 있으면 CRITICAL) *
+        # 5분 뒤에는 우리 확장이 적 기지 옆에 있을 수 있으므로 초반에만 본다
         proxy_types = {
             UnitTypeId.PYLON,
             UnitTypeId.PHOTONCANNON,
@@ -422,7 +434,7 @@ class DefenseCoordinator:
             UnitTypeId.BUNKER,
             UnitTypeId.GATEWAY,
         }
-        if self.bot.enemy_structures:
+        if self.bot.enemy_structures and game_time < mid_rush_time:
             for base in bases:
                 proxy_range = 40 if game_time < 180 else 25
                 nearby_structures = self.bot.enemy_structures.closer_than(
@@ -497,7 +509,8 @@ class DefenseCoordinator:
                 level=threat_level,
                 enemy_army_supply=total_enemy_supply,
                 enemy_units_near_base=max_enemy_near_base,
-                is_rushing=is_rushing,
+                # 러시 표시는 strategy_manager가 매 프레임 갱신하므로 그대로 둔다
+                is_rushing=self.blackboard.threat.is_rushing,
                 is_air_threat=is_air_threat,
                 threat_position=threat_position,
             )
@@ -512,12 +525,16 @@ class DefenseCoordinator:
 
         self.blackboard.is_under_attack = is_under_attack
 
-        # 공격받은 기지 태그 업데이트
-        if is_under_attack:
-            for base in self.bot.townhalls:
-                nearby_enemies = self.bot.enemy_units.closer_than(15, base.position)
-                if nearby_enemies:
-                    self.blackboard.attacked_bases.add(base.tag)
+        # 지금 공격받는 기지 태그
+        self.blackboard.attacked_bases = {
+            base.tag
+            for base in self.bot.townhalls
+            if is_under_attack
+            and any(
+                enemy.tag in self.detected_threats
+                for enemy in self.bot.enemy_units.closer_than(15, base.position)
+            )
+        }
 
     # ========== 초반 방어 (0-3분) ==========
 
@@ -583,34 +600,10 @@ class DefenseCoordinator:
         """
         긴급 방어 모드
 
-        위협 HIGH 이상일 때:
-        - 드론 생산 중단
-        - 전투 유닛 최대 생산
-        - 일꾼 대피
+        위협 HIGH 이상일 때 저글링과 퀸을 먼저 생산한다.
+        생산 권한은 blackboard.auto_adjust_authority가, 일꾼 보호는 combat_manager가 맡는다.
         """
-        if not self.blackboard:
-            return
-
-        if (
-            not hasattr(self.blackboard, "threat")
-            or self.blackboard.threat is None
-            or ThreatLevel is None
-        ):
-            return
-        threat_level = self.blackboard.threat.level
-
-        # 1. Authority 모드를 EMERGENCY로 전환
-        if threat_level == ThreatLevel.CRITICAL:
-            self.blackboard.set_authority_mode(
-                AuthorityMode.EMERGENCY,
-                f"Critical threat: {self.blackboard.threat.enemy_units_near_base} enemies",
-            )
-
-        # 2. 긴급 병력 생산 요청
         await self._request_emergency_units()
-
-        # 3. 일꾼 대피
-        await self._evacuate_workers()
 
     async def _request_emergency_units(self) -> None:
         """긴급 병력 생산 요청"""
@@ -664,141 +657,6 @@ class DefenseCoordinator:
             self.blackboard.request_production(
                 UnitTypeId.QUEEN, needed, "DefenseCoordinator", priority=0
             )
-
-    async def _evacuate_workers(self) -> None:
-        """
-        일꾼 대피 또는 전투 (지능형 방어)
-
-        IMPROVED: 무조건 대피하지 않고 상황에 따라 전투(Fight) 또는 비비기(Drill) 시도
-        """
-        if not self.bot.workers:
-            return
-
-        # 위험 위치 확인
-        if not hasattr(self.blackboard, "threat") or self.blackboard.threat is None:
-            return
-        threat_pos = self.blackboard.threat.threat_position
-        if not threat_pos:
-            return
-
-        # 위험 근처 일꾼 찾기
-        danger_range = self.config.WORKER_DANGER_RANGE if self.config else 10
-        workers_in_danger = self.bot.workers.closer_than(danger_range, threat_pos)
-
-        if not workers_in_danger:
-            return
-
-        # 위협 분석
-        nearby_enemies = self.bot.enemy_units.closer_than(danger_range, threat_pos)
-        enemy_count = nearby_enemies.amount
-
-        # 적이 없으면 리턴 (위협 정보가 낡았을 수 있음)
-        if enemy_count == 0:
-            return
-
-        # 간단한 보급 계산 (저글링 0.5, 마린 1, 광전사 2 등)
-        enemy_supply = 0
-        for e in nearby_enemies:
-            # Basic heuristic if utility not available
-            if e.type_id == UnitTypeId.ZERGLING:
-                enemy_supply += 0.5
-            elif e.type_id in [
-                UnitTypeId.MARINE,
-                UnitTypeId.DRONE,
-                UnitTypeId.PROBE,
-                UnitTypeId.SCV,
-            ]:
-                enemy_supply += 1
-            elif e.type_id == UnitTypeId.ROACH:
-                enemy_supply += 2
-            else:
-                enemy_supply += 2
-
-        # 전투 결정 로직 (Fight Decision) * IMPROVED: 더 보수적 *
-        # 조건: 적이 극소수(보급 2 이하)이고, 우리 일꾼이 적보다 3배 이상 많음
-        should_fight = False
-        if enemy_supply <= 2 and workers_in_danger.amount >= enemy_count * 3:
-            should_fight = True
-
-        # 벙커/광자포 러시 등 건물 위협은 제외 (싸우면 손해)
-        if nearby_enemies.structure.exists:
-            should_fight = False
-
-        # * 초반 3분 이전에는 절대 싸우지 않음 (드론 보호 최우선) *
-        game_time = self.bot.time
-        if game_time < 180:
-            should_fight = False
-
-        if should_fight:
-            # === FIGHT MODE (제한적) ===
-            # 최대 5명만 전투 참여, 나머지는 대피
-            target = nearby_enemies.closest_to(workers_in_danger.center)
-            fight_count = 0
-            for worker in workers_in_danger:
-                # * HP 50% 이하면 즉시 대피 *
-                if worker.health_percentage < 0.5:
-                    near_minerals = self.bot.mineral_field.closest_to(worker)
-                    if near_minerals:
-                        self.bot.do(worker.gather(near_minerals))
-                    continue
-
-                if fight_count < 5:
-                    # 쿨다운 찼을 때만 공격, 아니면 이동 (카이팅)
-                    if worker.weapon_cooldown <= 0:
-                        self.bot.do(worker.attack(target))
-                    else:
-                        # * 카이팅: 적에게서 멀어지기 *
-                        retreat_pos = worker.position.towards(target.position, -3)
-                        self.bot.do(worker.move(retreat_pos))
-                    fight_count += 1
-                else:
-                    # 5명 초과분은 대피
-                    near_minerals = self.bot.mineral_field.closest_to(worker)
-                    if near_minerals:
-                        self.bot.do(worker.gather(near_minerals))
-
-            if self.bot.iteration % 100 == 0:
-                self.logger.info(
-                    f"[DEFENSE] Workers FIGHTING BACK! ({fight_count}/{workers_in_danger.amount} vs {enemy_count} enemies)"
-                )
-
-        else:
-            # === FLEE MODE (Drill / Evacuate) ===
-            # 가장 가까운 안전한 기지로 대피
-            safe_distance = self.config.SAFE_DISTANCE if self.config else 20
-            safe_bases = [
-                base
-                for base in self.bot.townhalls
-                if base.position.distance_to(threat_pos) > safe_distance
-            ]
-
-            target_pos = None
-            if safe_bases:
-                target_pos = safe_bases[0].position
-            else:
-                # 안전한 기지가 없으면 맵 반대편 미네랄로 (Drill 시도)
-                if self.bot.mineral_field:
-                    # 적과 반대 방향에 있는 미네랄 찾기
-                    far_minerals = self.bot.mineral_field.sorted(
-                        lambda m: m.distance_to(threat_pos), reverse=True
-                    )
-                    if far_minerals:
-                        target_pos = far_minerals[0].position
-
-            if target_pos:
-                for worker in workers_in_danger:
-                    # 미네랄 클릭 (비비기 효과 - 유닛 통과)
-                    # 실제 미네랄 객체를 찾아야 gather가 됨
-                    near_minerals = self.bot.mineral_field.closer_than(5, target_pos)
-                    if near_minerals:
-                        self.bot.do(worker.gather(near_minerals.closest_to(target_pos)))
-                    else:
-                        self.bot.do(worker.move(target_pos))
-
-                if self.bot.iteration % 100 == 0:
-                    self.logger.info(
-                        f"[DEFENSE] Workers EVACUATING from threat! ({workers_in_danger.amount} drones)"
-                    )
 
     # ========== 방어 건물 배치 ==========
 
