@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" role="img" aria-label="How the bot plays" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif">
+<rect width="900" height="300" fill="#fff"/>
+<rect x="20" y="40" width="192" height="130" rx="14" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="116" y="78" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">1. Read the game</text>
+<text x="116" y="112" text-anchor="middle" font-size="15" fill="#343a40">Own units, resources</text>
+<text x="116" y="136" text-anchor="middle" font-size="15" fill="#343a40">and visible enemies</text>
+<path d="M214 105h16" stroke="#495057" stroke-width="3"/><path d="M228 97l12 8-12 8z" fill="#495057"/>
+<rect x="242" y="40" width="192" height="130" rx="14" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="2"/>
+<text x="338" y="78" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">2. Scout</text>
+<text x="338" y="112" text-anchor="middle" font-size="15" fill="#343a40">Guess what the</text>
+<text x="338" y="136" text-anchor="middle" font-size="15" fill="#343a40">enemy is preparing</text>
+<path d="M436 105h16" stroke="#495057" stroke-width="3"/><path d="M450 97l12 8-12 8z" fill="#495057"/>
+<rect x="464" y="40" width="192" height="130" rx="14" fill="#fff3bf" stroke="#f08c00" stroke-width="2"/>
+<text x="560" y="78" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">3. Decide</text>
+<text x="560" y="112" text-anchor="middle" font-size="15" fill="#343a40">Attack, defend</text>
+<text x="560" y="136" text-anchor="middle" font-size="15" fill="#343a40">or expand</text>
+<path d="M658 105h16" stroke="#495057" stroke-width="3"/><path d="M672 97l12 8-12 8z" fill="#495057"/>
+<rect x="686" y="40" width="192" height="130" rx="14" fill="#ebfbee" stroke="#2f9e44" stroke-width="2"/>
+<text x="782" y="78" text-anchor="middle" font-size="20" font-weight="700" fill="#212529">4. Give orders</text>
+<text x="782" y="112" text-anchor="middle" font-size="15" fill="#343a40">Workers, production</text>
+<text x="782" y="136" text-anchor="middle" font-size="15" fill="#343a40">and combat</text>
+<path d="M782 172v58H116v-42" fill="none" stroke="#495057" stroke-width="3"/><path d="M108 190l8-14 8 14z" fill="#495057"/>
+<text x="449" y="222" text-anchor="middle" font-size="16" fill="#212529">Orders are sent to the game</text>
+<text x="449" y="262" text-anchor="middle" font-size="15" fill="#495057">This repeats until the game ends. No human input is needed.</text></svg>
