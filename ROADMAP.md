@@ -29,7 +29,7 @@
 | 저그 | 6 | 4 | 0 | 60% |
 | 합계 | 17 | 76 | 2 | 18% |
 
-원본은 [정리 전 커밋](https://github.com/sun475300-sudo/Swarm-control-in-sc2bot/tree/c28015bba1dc650eb10dc48bb02cb3461ed8901f/data/games)의 `data/games/`와 `wicked_zerg_challenger/data/games/`에 있습니다. 당시 코드에서는 기지 앞 적 병력에 따른 위협 단계가 갱신되지 않았으므로, 지금 버전으로 다시 측정해야 합니다.
+원본은 [정리 전 커밋](https://github.com/sun475300-sudo/sc2-swarm-bot/tree/c28015bba1dc650eb10dc48bb02cb3461ed8901f/data/games)의 `data/games/`와 `wicked_zerg_challenger/data/games/`에 있습니다. 당시 코드에서는 기지 앞 적 병력에 따른 위협 단계가 갱신되지 않았으므로, 지금 버전으로 다시 측정해야 합니다.
 
 `local_training/data/difficulty_progression.json`의 0승 29패(프로토스 Medium)는 승리를 기록하지 못하던 오류가 있을 때 쌓인 값이라 승률로 볼 수 없습니다.
 
@@ -43,4 +43,4 @@
 
 장기 과제: Elite AI 승률 50%, 셀프플레이 학습, Rust 가속 확대, 군집 제어 알고리즘을 드론 관제 연구에 적용.
 
-파일별 구현 지시가 적힌 예전 로드맵 전문은 [정리 전 커밋](https://github.com/sun475300-sudo/Swarm-control-in-sc2bot/blob/c28015bba1dc650eb10dc48bb02cb3461ed8901f/ROADMAP.md)에 있습니다.
+파일별 구현 지시가 적힌 예전 로드맵 전문은 [정리 전 커밋](https://github.com/sun475300-sudo/sc2-swarm-bot/blob/c28015bba1dc650eb10dc48bb02cb3461ed8901f/ROADMAP.md)에 있습니다.

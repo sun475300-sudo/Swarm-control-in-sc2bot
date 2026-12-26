@@ -7,7 +7,7 @@
 **PC에서 이 저장소 폴더로 JARVIS를 실행하고 있다면 먼저 확인하세요.** JARVIS 파일(`start_jarvis_safe.py`, `JARVIS_CLEAN_START.bat` 등)이 `main`에서 빠졌기 때문에, 그 폴더에서 `git pull`을 하면 실행 파일이 사라집니다. 윈도우 시작 프로그램이 이 폴더를 가리키면 [project-jarvis](https://github.com/sun475300-sudo/project-jarvis) 폴더로 먼저 바꾸거나, 봇 작업은 새 폴더에 따로 내려받아서 하세요.
 
 ```sh
-git clone https://github.com/sun475300-sudo/Swarm-control-in-sc2bot.git && cd Swarm-control-in-sc2bot
+git clone https://github.com/sun475300-sudo/sc2-swarm-bot.git && cd sc2-swarm-bot
 python -m venv .venv && source .venv/bin/activate      # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
 python -m pytest                                       # 약 1분, 1,199개 통과가 기준
@@ -77,4 +77,4 @@ python -m pytest
 python create_arena_package.py --output-dir dist --name WickedZergBotPro_Arena.zip --no-open
 ```
 
-올린 뒤에는 [GitHub Actions](https://github.com/sun475300-sudo/Swarm-control-in-sc2bot/actions)의 "Core bot readiness and README"가 초록색인지 확인합니다.
+올린 뒤에는 [GitHub Actions](https://github.com/sun475300-sudo/sc2-swarm-bot/actions)의 "Core bot readiness and README"가 초록색인지 확인합니다.

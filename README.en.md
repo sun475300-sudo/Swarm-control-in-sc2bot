@@ -2,7 +2,7 @@
 
 [한국어](README.md) | **English**
 
-[![Tests](https://github.com/sun475300-sudo/Swarm-control-in-sc2bot/actions/workflows/core-readiness.yml/badge.svg)](https://github.com/sun475300-sudo/Swarm-control-in-sc2bot/actions/workflows/core-readiness.yml)
+[![Tests](https://github.com/sun475300-sudo/sc2-swarm-bot/actions/workflows/core-readiness.yml/badge.svg)](https://github.com/sun475300-sudo/sc2-swarm-bot/actions/workflows/core-readiness.yml)
 
 A program that **plays StarCraft II by itself**. It plays the Zerg race: it scouts, grows its economy, builds an army and fights.
 
@@ -28,8 +28,8 @@ You need [Git](https://git-scm.com/downloads) and [Python 3.11](https://www.pyth
 ### 1. Download
 
 ```bash
-git clone https://github.com/sun475300-sudo/Swarm-control-in-sc2bot.git
-cd Swarm-control-in-sc2bot
+git clone https://github.com/sun475300-sudo/sc2-swarm-bot.git
+cd sc2-swarm-bot
 ```
 
 ### 2. Install

@@ -2,7 +2,7 @@
 
 **한국어** | [English](README.en.md)
 
-[![자동 시험](https://github.com/sun475300-sudo/Swarm-control-in-sc2bot/actions/workflows/core-readiness.yml/badge.svg)](https://github.com/sun475300-sudo/Swarm-control-in-sc2bot/actions/workflows/core-readiness.yml)
+[![자동 시험](https://github.com/sun475300-sudo/sc2-swarm-bot/actions/workflows/core-readiness.yml/badge.svg)](https://github.com/sun475300-sudo/sc2-swarm-bot/actions/workflows/core-readiness.yml)
 
 사람 대신 **스타크래프트 II를 스스로 플레이하는 프로그램**입니다. 저그 종족으로 정찰하고, 일꾼을 늘리고, 병력을 만들어 싸웁니다.
 
@@ -39,8 +39,8 @@
 ### 1. 내려받기
 
 ```bash
-git clone https://github.com/sun475300-sudo/Swarm-control-in-sc2bot.git
-cd Swarm-control-in-sc2bot
+git clone https://github.com/sun475300-sudo/sc2-swarm-bot.git
+cd sc2-swarm-bot
 ```
 
 ### 2. 필요한 프로그램 설치
