@@ -10,7 +10,7 @@
 git clone https://github.com/sun475300-sudo/Swarm-control-in-sc2bot.git && cd Swarm-control-in-sc2bot
 python -m venv .venv && source .venv/bin/activate      # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
-python -m pytest                                       # 약 1분, 1,196개 통과가 기준
+python -m pytest                                       # 약 1분, 1,198개 통과가 기준
 ```
 
 `main`에는 매일 03:00에 자동 점검이 상태 표를 커밋합니다. 올리기 직전에 `git fetch`로 확인하고, 강제 푸시는 하지 마세요.

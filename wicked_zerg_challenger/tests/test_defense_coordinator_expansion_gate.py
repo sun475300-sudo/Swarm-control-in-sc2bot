@@ -3,15 +3,18 @@ import asyncio
 import os
 import sys
 import unittest
+from functools import partial
 from types import SimpleNamespace
-from unittest.mock import ANY, AsyncMock, Mock, call
+from unittest.mock import ANY, AsyncMock, MagicMock, Mock, call
 
 os.environ["PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"] = "python"
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from blackboard import GameStateBlackboard, ThreatLevel, UnitCounts
 from defense_coordinator import DefenseCoordinator
+from sc2.bot_ai import BotAI
 from sc2.ids.unit_typeid import UnitTypeId
+from sc2.position import Point2
 
 
 class FakePoint:
@@ -379,7 +382,12 @@ class TestSharedThreatLevel(unittest.TestCase):
 
         asyncio.run(self.manager._build_defense_structures())
 
-        options = dict(near=ANY, build_worker=self.worker, random_alternative=False)
+        options = dict(
+            near=ANY,
+            max_distance=5,
+            build_worker=self.worker,
+            random_alternative=False,
+        )
         self.assertEqual(
             self.bot.build.await_args_list,
             [
@@ -387,6 +395,41 @@ class TestSharedThreatLevel(unittest.TestCase):
                 call(UnitTypeId.SPORECRAWLER, **options),
             ],
         )
+
+    def test_only_the_threatened_base_gets_extra_spines(self):
+        """한 기지가 공격받는다고 모든 기지에 3기씩 지으면 미네랄과 일꾼을 크게 잃는다."""
+        self.bot.townhalls = FakeUnits(FakeUnit(FakePoint(x)) for x in (0, 80, 160))
+        self.structures[UnitTypeId.SPINECRAWLER] = FakeUnits(
+            FakeUnit(FakePoint(x + 8)) for x in (0, 80, 160)
+        )
+        self.bot.enemy_units = self._enemies(UnitTypeId.ZERGLING, *range(8, 14))
+        self.assertEqual(self._evaluate().level, ThreatLevel.CRITICAL)
+
+        asyncio.run(self.manager._build_defense_structures())
+
+        self.assertEqual(
+            [order.kwargs["near"].x for order in self.bot.build.await_args_list], [8]
+        )
+
+    def test_defense_buildings_are_not_ordered_outside_the_counting_range(self):
+        """짓는 중인 기지에는 점막이 없다. 먼 점막에 지으면 그 기지의 촉수로 세지 못해 계속 새로 짓는다."""
+        self.bot.enemy_units = self._enemies(UnitTypeId.ZERGLING, *range(8, 14))
+        self._evaluate()
+        self.main.position = Point2((0, 0))
+        self.bot.game_info.map_center = Point2((100, 100))
+        self.bot.game_data = MagicMock()
+        self.bot.can_place_single = AsyncMock(return_value=False)
+        self.bot.client._query_building_placement_fast = AsyncMock(
+            side_effect=lambda _, spots: [abs(Point2(spot)) > 15 for spot in spots]
+        )
+        self.bot.find_placement = partial(BotAI.find_placement, self.bot)
+        self.bot.build = partial(BotAI.build, self.bot)
+        self.worker.build = Mock()
+
+        asyncio.run(self.manager._build_defense_structures())
+
+        self.bot.client._query_building_placement_fast.assert_awaited()
+        self.worker.build.assert_not_called()
 
     def test_proactive_spore_is_retried_until_it_is_ordered(self):
         self.bot.build.return_value = False

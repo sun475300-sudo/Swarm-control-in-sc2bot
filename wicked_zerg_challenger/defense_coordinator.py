@@ -679,6 +679,8 @@ class DefenseCoordinator:
         return await self.bot.build(
             structure,
             near=position,
+            # 기지 15 이내의 촉수만 세므로 더 멀리 지으면 끝없이 새로 짓는다
+            max_distance=5,
             # 라이브러리에 맡기면 첫 일꾼이 걸어가는 동안 매번 새 일꾼을 보낸다
             build_worker=self.bot.workers.closest_to(position),
             random_alternative=False,
@@ -695,12 +697,13 @@ class DefenseCoordinator:
             defense_range, base.position
         )
 
-        # 위협 수준에 따라 목표 개수 결정 (설정값 사용)
+        # 위협 수준에 따라 목표 개수 결정 (설정값 사용, 위협받지 않는 기지는 기본값)
         threat_level = None
         if (
             self.blackboard
             and hasattr(self.blackboard, "threat")
             and self.blackboard.threat is not None
+            and self._is_base_threatened(base)
         ):
             threat_level = self.blackboard.threat.level
 
