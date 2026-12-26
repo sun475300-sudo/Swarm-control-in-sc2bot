@@ -36,6 +36,8 @@
 
 Python **3.11**을 권장합니다. 핵심 봇 테스트는 SC2 설치나 외부 API 키 없이 실행할 수 있습니다.
 
+### Linux (bash)
+
 ```bash
 git clone https://github.com/sun475300-sudo/Swarm-control-in-sc2bot.git
 cd Swarm-control-in-sc2bot
@@ -48,11 +50,18 @@ export MPLBACKEND=Agg
 python -m pytest wicked_zerg_challenger/tests --timeout=120
 ```
 
-Windows PowerShell에서는 가상환경을 `.venv\Scripts\Activate.ps1`로 활성화하고, 환경 변수를 다음과 같이 설정합니다.
+### Windows (PowerShell)
+
+Git과 Python 3.11 및 Python Launcher가 필요합니다. 아래 Windows 예시는 bash 명령을 옮긴 것으로, 이번 확인에서는 실행하지 않았습니다.
 
 ```powershell
+git clone https://github.com/sun475300-sudo/Swarm-control-in-sc2bot.git
+cd Swarm-control-in-sc2bot
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r wicked_zerg_challenger/requirements.txt -r requirements-dev.txt pyyaml sc2reader aiohttp pytest-cov
 $env:PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION = "python"
 $env:MPLBACKEND = "Agg"
+.\.venv\Scripts\python.exe -m pytest wicked_zerg_challenger/tests --timeout=120
 ```
 
 루트 `requirements.txt`에는 JARVIS·Discord·거래 서비스 등의 의존성도 포함됩니다. 위 명령은 봇 개발에 필요한 범위를 설치합니다. Torch/CUDA 학습과 다른 서비스는 별도 설정이 필요합니다.
