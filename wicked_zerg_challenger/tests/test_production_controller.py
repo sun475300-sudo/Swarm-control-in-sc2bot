@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 os.environ["PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"] = "python"
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from blackboard import GameStateBlackboard
 from production_controller import ProductionController
 from sc2.ids.unit_typeid import UnitTypeId
 
@@ -151,6 +152,37 @@ class TestProductionControllerThirdBaseReserve(unittest.TestCase):
         blackboard.request_production.assert_called_with(
             UnitTypeId.ZERGLING, 1, "UnitFactory", 0
         )
+
+    def _run_queen_then_roach(self, idle_hatcheries, affordable):
+        bot = self._make_bot(time=190.0, ready_bases=2, pending_hatcheries=1)
+        bot.townhalls.ready.idle = idle_hatcheries
+        bot.can_afford.side_effect = lambda unit_type: unit_type in affordable
+        blackboard = GameStateBlackboard()
+        blackboard.request_production(UnitTypeId.QUEEN, 1, "DefenseCoordinator", 0)
+        blackboard.request_production(UnitTypeId.ROACH, 1, "UnitFactory", 1)
+
+        asyncio.run(ProductionController(bot, blackboard)._process_production_queue())
+        return bot, blackboard
+
+    def test_queen_waiting_for_a_busy_hatchery_does_not_block_the_queue(self):
+        """해처리가 모두 퀸을 만드는 동안에도 뒤에 있는 유닛은 생산해야 한다."""
+        bot, blackboard = self._run_queen_then_roach(
+            idle_hatcheries=[], affordable={UnitTypeId.QUEEN, UnitTypeId.ROACH}
+        )
+
+        bot.do.assert_called_once_with(("train", UnitTypeId.ROACH))
+        self.assertEqual(
+            blackboard.get_next_production(),
+            (UnitTypeId.QUEEN, 1, "DefenseCoordinator"),
+        )
+
+    def test_queue_saves_minerals_for_a_queen_that_can_start(self):
+        """쉬는 해처리가 있으면 뒤의 유닛이 퀸에 쓸 미네랄을 먼저 쓰지 않는다."""
+        bot, _ = self._run_queen_then_roach(
+            idle_hatcheries=[MagicMock()], affordable={UnitTypeId.ROACH}
+        )
+
+        bot.do.assert_not_called()
 
 
 if __name__ == "__main__":
