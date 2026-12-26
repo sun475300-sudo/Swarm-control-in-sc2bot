@@ -310,23 +310,14 @@ class DefenseCoordinator:
         - CRITICAL: 대규모 공격 또는 올인
         """
         self.detected_threats.clear()
-        if not self.bot.enemy_units:
-            # 적이 없으면 안전 - 방어 유닛 해제
-            if self.blackboard and ThreatLevel is not None:
-                self.blackboard.update_threat(
-                    ThreatLevel.NONE, is_rushing=self.blackboard.threat.is_rushing
-                )
-            # * Phase 29: 위협 없으면 방어 태그 클리어 -> 공격에 재투입 가능
-            if self.defending_units:
-                self.defending_units.clear()
-                if self.blackboard and hasattr(self.blackboard, "set"):
-                    self.blackboard.set("defense_unit_tags", set())
-            return
+        # * Phase 29: 위협 없으면 방어 태그 클리어 -> 공격에 재투입 가능
+        if not self.bot.enemy_units and self.defending_units:
+            self.defending_units.clear()
+            if self.blackboard and hasattr(self.blackboard, "set"):
+                self.blackboard.set("defense_unit_tags", set())
 
         # 우리 기지 위치
         bases = list(self.bot.townhalls)
-        if not bases:
-            return
 
         # 각 기지 근처 적 확인
         total_enemy_supply = 0.0
@@ -334,17 +325,28 @@ class DefenseCoordinator:
         is_rushing = False
         is_air_threat = False
         threat_position = None
+        # 스스로 피해를 주지 못하는 유닛은 세지 않는다. can_attack은 공허 포격기,
+        # 맹독충, 땅거미 지뢰도 False라서 기준으로 쓸 수 없다
+        harmless = (
+            "OVERLORD",
+            "OVERSEER",
+            "OBSERVER",
+            "CHANGELING",
+            "LARVA",
+            "EGG",
+            "MULE",
+            "ADEPTPHASESHIFT",
+        )
 
         for base in bases:
             # 기지 근처 적 (설정값 사용)
             detection_range = self.config.BASE_DETECTION_RANGE if self.config else 25
-            # 대군주, 관측선처럼 공격하지 못하는 유닛은 세지 않는다
             nearby_enemies = [
                 enemy
                 for enemy in self.bot.enemy_units.closer_than(
                     detection_range, base.position
                 )
-                if getattr(enemy, "can_attack", True)
+                if not getattr(enemy.type_id, "name", "").startswith(harmless)
             ]
 
             if nearby_enemies:
@@ -585,14 +587,18 @@ class DefenseCoordinator:
             and self.blackboard.threat is not None
             and self.blackboard.threat.is_rushing
         ):
-            zergling_count = self.blackboard.get_unit_count(UnitTypeId.ZERGLING)
-            target_zerglings = self.config.INITIAL_ZERGLING_TARGET if self.config else 6
+            self._request_zerglings(
+                self.config.INITIAL_ZERGLING_TARGET if self.config else 6
+            )
 
-            if zergling_count.total < target_zerglings:
-                needed = target_zerglings - zergling_count.total
-                self.blackboard.request_production(
-                    UnitTypeId.ZERGLING, needed, "DefenseCoordinator", priority=0
-                )
+    def _request_zerglings(self, target: int) -> None:
+        """저글링이 target마리가 되도록 모자란 알을 요청한다 (알 하나에 두 마리)"""
+        count = self.blackboard.get_unit_count(UnitTypeId.ZERGLING)
+        eggs = (target - count.current + 1) // 2 - count.pending
+        if eggs > 0:
+            self.blackboard.request_production(
+                UnitTypeId.ZERGLING, eggs, "DefenseCoordinator", priority=0
+            )
 
     # ========== 긴급 방어 ==========
 
@@ -619,7 +625,6 @@ class DefenseCoordinator:
             return
 
         # 현재 병력 확인
-        zergling_count = self.blackboard.get_unit_count(UnitTypeId.ZERGLING)
         queen_count = self.blackboard.get_unit_count(UnitTypeId.QUEEN)
 
         # 긁급 목표 병력 (설정값 사용)
@@ -645,11 +650,7 @@ class DefenseCoordinator:
                 target_queens = 4
 
         # Zergling 요청
-        if zergling_count.total < target_zerglings:
-            needed = target_zerglings - zergling_count.total
-            self.blackboard.request_production(
-                UnitTypeId.ZERGLING, needed, "DefenseCoordinator", priority=0
-            )
+        self._request_zerglings(target_zerglings)
 
         # Queen 요청
         if queen_count.total < target_queens:
@@ -670,6 +671,18 @@ class DefenseCoordinator:
         # 각 기지마다 방어 건물 확인
         for base in self.bot.townhalls:
             await self._build_base_defense(base)
+
+    async def _build_near(self, structure, position) -> bool:
+        """position에서 가장 가까운 빈자리에 건설을 명령하고, 명령했는지 돌려준다"""
+        if not self.bot.workers.exists:
+            return False
+        return await self.bot.build(
+            structure,
+            near=position,
+            # 라이브러리에 맡기면 첫 일꾼이 걸어가는 동안 매번 새 일꾼을 보낸다
+            build_worker=self.bot.workers.closest_to(position),
+            random_alternative=False,
+        )
 
     async def _build_base_defense(self, base) -> None:
         """기지별 방어 건물 배치 (설정값 사용)"""
@@ -736,9 +749,7 @@ class DefenseCoordinator:
                 )
 
                 # 건설 (점막 체크 필요)
-                if self.bot.workers.exists:
-                    worker = self.bot.workers.closest_to(build_pos)
-                    self.bot.do(worker.build(UnitTypeId.SPINECRAWLER, build_pos))
+                if await self._build_near(UnitTypeId.SPINECRAWLER, build_pos):
                     self.logger.info(f"[DEFENSE] Building Spine Crawler at base")
             else:
                 pass  # 자원 부족 또는 예약 실패
@@ -772,9 +783,7 @@ class DefenseCoordinator:
                         self.bot.game_info.map_center, spore_distance
                     )
 
-                    if self.bot.workers.exists:
-                        worker = self.bot.workers.closest_to(build_pos)
-                        self.bot.do(worker.build(UnitTypeId.SPORECRAWLER, build_pos))
+                    if await self._build_near(UnitTypeId.SPORECRAWLER, build_pos):
                         self.logger.info(
                             f"[DEFENSE] Building Spore Crawler (reactive - air threat)"
                         )
@@ -847,17 +856,12 @@ class DefenseCoordinator:
             self.bot.game_info.map_center, spore_distance
         )
 
-        # 일꾼 확인
-        if not self.bot.workers.exists:
-            return
-
         try:
-            worker = self.bot.workers.closest_to(build_pos)
-            self.bot.do(worker.build(UnitTypeId.SPORECRAWLER, build_pos))
-            self.proactive_spore_requested = True
-            self.logger.info(
-                f"[DEFENSE] [{int(game_time)}s] Proactive Spore Crawler 건설! (목표: 3:00)"
-            )
+            if await self._build_near(UnitTypeId.SPORECRAWLER, build_pos):
+                self.proactive_spore_requested = True
+                self.logger.info(
+                    f"[DEFENSE] [{int(game_time)}s] Proactive Spore Crawler 건설! (목표: 3:00)"
+                )
         except Exception as e:
             self.logger.warning(f"[DEFENSE] Proactive Spore build error: {e}")
 
@@ -866,6 +870,9 @@ class DefenseCoordinator:
     async def _position_defense_units(self) -> None:
         """병력을 방어 위치에 배치"""
         if not self.blackboard or not self.blackboard.should_defend():
+            return
+        # 건물만 남은 위협이면 그 건물을 부수러 갈 병력을 불러들이지 않는다
+        if not self.bot.enemy_units and not self.blackboard.threat.is_rushing:
             return
 
         # 방어할 기지 선택 (공격받은 기지 우선)

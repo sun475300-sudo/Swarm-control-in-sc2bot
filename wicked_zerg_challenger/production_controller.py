@@ -143,6 +143,7 @@ class ProductionController:
             else:
                 max_per_frame = GameConfig.PRODUCTION_MAX_PER_FRAME_DEFAULT
 
+        waiting = []
         while processed_count < max_per_frame:
             # 다음 요청 가져오기
             request = self.blackboard.get_next_production()
@@ -168,6 +169,11 @@ class ProductionController:
                     self._last_third_reserve_log_time = game_time
                 break
 
+            # 쉬는 해처리가 없는 퀸은 미뤄 두고 애벌레로 만드는 유닛을 계속 생산한다
+            if unit_type == UnitTypeId.QUEEN and not self.bot.townhalls.ready.idle:
+                waiting.append(request)
+                continue
+
             produced = await self._produce_unit(unit_type, count, requester)
 
             if produced > 0:
@@ -185,6 +191,9 @@ class ProductionController:
                     unit_type, count, requester, priority
                 )
                 break  # 자원 부족 시 더 이상 처리 안 함
+
+        for request in waiting:
+            self.blackboard.request_production(*request)
 
         # * 대량 생산 로깅 (Smart Remax 추적) *
         if processed_count > self.max_produced_per_frame:
