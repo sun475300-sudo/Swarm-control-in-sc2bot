@@ -411,6 +411,21 @@ class TestSharedThreatLevel(unittest.TestCase):
             [order.kwargs["near"].x for order in self.bot.build.await_args_list], [8]
         )
 
+    def test_air_attack_does_not_get_extra_spines(self):
+        """가시 촉수는 공중을 공격하지 못한다. 공중만 온 기지에 3기씩 지으면 미네랄과 일꾼만 잃는다."""
+        self.structures[UnitTypeId.SPINECRAWLER] = FakeUnits([FakeUnit(FakePoint(8))])
+        self.bot.enemy_units = self._enemies(
+            UnitTypeId.MUTALISK, *range(8, 14), is_flying=True
+        )
+        self.assertEqual(self._evaluate().level, ThreatLevel.CRITICAL)
+
+        asyncio.run(self.manager._build_defense_structures())
+
+        self.assertEqual(
+            [order.args[0] for order in self.bot.build.await_args_list],
+            [UnitTypeId.SPORECRAWLER],
+        )
+
     def test_defense_buildings_are_not_ordered_outside_the_counting_range(self):
         """짓는 중인 기지에는 점막이 없다. 먼 점막에 지으면 그 기지의 촉수로 세지 못해 계속 새로 짓는다."""
         self.bot.enemy_units = self._enemies(UnitTypeId.ZERGLING, *range(8, 14))

@@ -697,13 +697,17 @@ class DefenseCoordinator:
             defense_range, base.position
         )
 
-        # 위협 수준에 따라 목표 개수 결정 (설정값 사용, 위협받지 않는 기지는 기본값)
+        # 위협 수준에 따라 목표 개수 결정 (설정값 사용)
+        # 가시 촉수는 지상만 공격하므로, 지상 적이 없는 기지는 기본값으로 둔다
         threat_level = None
         if (
             self.blackboard
             and hasattr(self.blackboard, "threat")
             and self.blackboard.threat is not None
-            and self._is_base_threatened(base)
+            and any(
+                not enemy.is_flying
+                for enemy in self.bot.enemy_units.closer_than(30, base.position)
+            )
         ):
             threat_level = self.blackboard.threat.level
 
