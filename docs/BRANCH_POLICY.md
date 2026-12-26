@@ -4,7 +4,7 @@
 
 ## 정리 전 파일 되살리기
 
-2026-12-25에 봇이 쓰지 않는 파일 2,458개를 지웠습니다. 지우기 직전 상태는 커밋 [`c28015bb`](https://github.com/sun475300-sudo/Swarm-control-in-sc2bot/tree/c28015bba1dc650eb10dc48bb02cb3461ed8901f)입니다.
+2026-12-25에 봇이 쓰지 않는 파일 2,458개를 지웠습니다. 지우기 직전 상태는 커밋 [`c28015bb`](https://github.com/sun475300-sudo/sc2-swarm-bot/tree/c28015bba1dc650eb10dc48bb02cb3461ed8901f)입니다.
 
 ```bash
 git show c28015bba1dc650eb10dc48bb02cb3461ed8901f:경로/파일이름 > 파일이름      # 파일 하나
